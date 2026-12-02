@@ -1,0 +1,25 @@
+---
+import { previewImage, type Project } from "../data/projects";
+import { resolve, type Lang } from "../i18n/ui";
+import Layout from "../layouts/Layout.astro";
+import ProjectDetail from "./ProjectDetail.astro";
+
+interface Props {
+  project: Project;
+  lang: Lang;
+}
+
+const { project, lang } = Astro.props;
+---
+
+<Layout
+  lang={lang}
+  title={`${resolve(project.title, lang)} - Kamil Kapsiak`}
+  description={resolve(project.short, lang)}
+  path={`/projects/${project.id}/`}
+  ogImage={previewImage(project)}
+  ogType="article"
+  compactHero
+>
+  <ProjectDetail project={project} lang={lang} />
+</Layout>

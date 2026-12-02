@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kapsi1.github.io/sitemap.xml
+Sitemap: https://kapsi1.github.io/sitemap-index.xml

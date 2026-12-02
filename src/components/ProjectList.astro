@@ -1,0 +1,70 @@
+---
+import { categories, projects } from "../data/projects";
+import { useT, type Lang } from "../i18n/ui";
+import ProjectCard from "./ProjectCard.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+
+<div class="list-header">
+  <h2>
+    {t("my_projects")}{" "}
+    <a href="https://github.com/kapsi1" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </h2>
+  <!-- Filters only make sense with JS; without it every group is simply shown. -->
+  <div class="filters" role="group" aria-label={t("filter_label")} hidden data-filters>
+    {
+      (["all", ...categories] as const).map((key) => (
+        <button class="chip-btn" type="button" data-filter={key} aria-pressed={key === "all" ? "true" : "false"}>
+          {t(`filter_${key}`)}
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+{
+  categories.map((category) => (
+    <section class="group" data-group={category} aria-labelledby={`group-${category}`}>
+      <h3 class="group-title" id={`group-${category}`}>
+        {t(`group_${category}`)}
+      </h3>
+      <div class="grid">
+        {projects
+          .filter((p) => p.category === category)
+          .map((project) => (
+            <ProjectCard project={project} lang={lang} />
+          ))}
+      </div>
+    </section>
+  ))
+}
+
+<script>
+  const filters = document.querySelector<HTMLElement>("[data-filters]");
+  const groups = document.querySelectorAll<HTMLElement>("[data-group]");
+
+  if (filters) {
+    filters.hidden = false;
+    const buttons = filters.querySelectorAll<HTMLButtonElement>("[data-filter]");
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        const key = button.dataset.filter;
+        for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
+        for (const group of groups) group.hidden = key !== "all" && group.dataset.group !== key;
+      });
+    }
+  }
+
+  // Game cards preview their gameplay video on hover.
+  for (const video of document.querySelectorAll<HTMLVideoElement>("video[data-hover-play]")) {
+    const card = video.closest(".card");
+    card?.addEventListener("mouseenter", () => video.play().catch(() => {}));
+    card?.addEventListener("mouseleave", () => video.pause());
+  }
+</script>

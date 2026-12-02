@@ -1,0 +1,17 @@
+---
+import ProjectList from "../components/ProjectList.astro";
+import { ui } from "../i18n/ui";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout lang="en" title={ui.en.meta_title} description={ui.en.meta_description} path="/">
+  <script is:inline slot="head">
+    // Visitors who explicitly chose Polish before land on the Polish version.
+    try {
+      if (localStorage.getItem("language") === "pl") location.replace("/pl/");
+    } catch {
+      // Storage unavailable: stay on the English page.
+    }
+  </script>
+  <ProjectList lang="en" />
+</Layout>

@@ -1,0 +1,229 @@
+---
+import { projects, type Project } from "../data/projects";
+import { localePath, resolve, useT, type Lang } from "../i18n/ui";
+import MediaPlaceholder from "./MediaPlaceholder.astro";
+import Txt from "./Txt.astro";
+
+interface Props {
+  project: Project;
+  lang: Lang;
+}
+
+const { project, lang } = Astro.props;
+const t = useT(lang);
+
+const index = projects.indexOf(project);
+const prev = projects[(index - 1 + projects.length) % projects.length]!;
+const next = projects[(index + 1) % projects.length]!;
+const projectHref = (p: Project) => localePath(lang, `/projects/${p.id}/`);
+const listHref = localePath(lang);
+
+const { live, play, store, github } = project.links;
+const primary = live
+  ? { href: live, label: t("live_demo") }
+  : play
+    ? { href: play, label: t("play") }
+    : store
+      ? { href: store, label: t("store") }
+      : undefined;
+const isExternal = (url: string) => /^https?:/.test(url);
+const metaEntries = Object.entries(project.meta) as [keyof Project["meta"], NonNullable<Project["meta"]["role"]>][];
+const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_status") };
+---
+
+<div class="crumbs">
+  <a class="back" href={listHref} data-back>{t("all_projects")}</a>
+  <nav class="pager" aria-label={`${t("prev")} / ${t("next")}`}>
+    <a href={projectHref(prev)} title={resolve(prev.title, lang)} rel="prev">{t("prev")}</a>
+    <a href={projectHref(next)} title={resolve(next.title, lang)} rel="next">{t("next")}</a>
+  </nav>
+</div>
+
+<div class="d-head">
+  <div>
+    <div class="kicker">{resolve(project.kicker, lang)}</div>
+    <h1>{resolve(project.title, lang)}</h1>
+    <p class="tagline"><Txt value={project.tagline} lang={lang} /></p>
+  </div>
+  <div class="d-actions">
+    {
+      primary && (
+        <a
+          class="btn primary"
+          href={primary.href}
+          target="_blank"
+          rel={isExternal(primary.href) ? "noopener noreferrer" : undefined}
+        >
+          {primary.label} ↗
+        </a>
+      )
+    }
+    {
+      github && (
+        <a class="btn" href={github} target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      )
+    }
+  </div>
+</div>
+
+<div class="gallery" data-gallery>
+  <div class="stage">
+    {
+      project.media.map((media, i) => (
+        <figure class="slide" data-slide={i} hidden={i !== 0}>
+          {media.type === "img" && (
+            <button class="zoom" type="button" data-zoom={media.src} aria-label={resolve(media.caption, lang)}>
+              <img src={media.src} alt={resolve(media.caption, lang)} loading={i === 0 ? "eager" : "lazy"} />
+            </button>
+          )}
+          {media.type === "video" && (
+            <video
+              src={media.src}
+              poster={media.poster}
+              muted
+              loop
+              playsinline
+              controls
+              preload={i === 0 ? "metadata" : "none"}
+              autoplay={i === 0}
+            />
+          )}
+          {media.type === "placeholder" && <MediaPlaceholder caption={media.caption} lang={lang} />}
+        </figure>
+      ))
+    }
+  </div>
+  <div class="caption" data-caption>
+    {
+      project.media.map((media, i) => (
+        <span data-caption-for={i} hidden={i !== 0}>
+          <Txt value={media.caption} lang={lang} />
+        </span>
+      ))
+    }
+  </div>
+  {
+    project.media.length > 1 && (
+      <div class="thumbs">
+        {project.media.map((media, i) => (
+          <button
+            type="button"
+            data-thumb={i}
+            aria-current={i === 0 ? "true" : "false"}
+            aria-label={`${t("show")}: ${resolve(media.caption, lang)}`}
+          >
+            {media.type === "img" && <img src={media.src} alt="" loading="lazy" />}
+            {media.type === "video" && <img src={media.poster} alt="" loading="lazy" />}
+            {media.type === "placeholder" && <MediaPlaceholder lang={lang} />}
+          </button>
+        ))}
+      </div>
+    )
+  }
+</div>
+
+<div class="d-grid">
+  <div>
+    <section class="d-section prose">
+      <h2>{t("about")}</h2>
+      {project.about.map((paragraph) => <p><Txt value={paragraph} lang={lang} /></p>)}
+    </section>
+    <section class="d-section">
+      <h2>{t("features")}</h2>
+      <ul class="features">
+        {
+          project.features.map(([name, description]) => (
+            <li>
+              <strong class="f-name">
+                <Txt value={name} lang={lang} />
+              </strong>
+              <p class="f-desc">
+                <Txt value={description} lang={lang} />
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+  <aside class="aside">
+    <section class="box">
+      <h2>{t("tech_stack")}</h2>
+      {
+        project.tech.map(([group, items]) => (
+          <div class="tech-group">
+            <h3>{resolve(group, lang)}</h3>
+            <div class="tags">
+              {items.map((item) => (
+                <span class="tag">
+                  <Txt value={item} lang={lang} />
+                </span>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+    </section>
+    <section class="box">
+      <h2>{t("project_info")}</h2>
+      <dl class="meta">
+        {
+          metaEntries.map(([key, value]) => (
+            <>
+              <dt>{metaLabel[key]}</dt>
+              <dd>
+                <Txt value={value} lang={lang} />
+              </dd>
+            </>
+          ))
+        }
+      </dl>
+    </section>
+  </aside>
+</div>
+
+<dialog class="lightbox" data-lightbox><img alt="" /></dialog>
+
+<script>
+  const gallery = document.querySelector<HTMLElement>("[data-gallery]");
+  const lightbox = document.querySelector<HTMLDialogElement>("[data-lightbox]");
+
+  if (gallery) {
+    const slides = gallery.querySelectorAll<HTMLElement>("[data-slide]");
+    const captions = gallery.querySelectorAll<HTMLElement>("[data-caption-for]");
+    const thumbs = gallery.querySelectorAll<HTMLButtonElement>("[data-thumb]");
+
+    const show = (index: number) => {
+      slides.forEach((slide, i) => {
+        slide.hidden = i !== index;
+        const video = slide.querySelector("video");
+        if (video) i === index ? video.play().catch(() => {}) : video.pause();
+      });
+      captions.forEach((caption, i) => (caption.hidden = i !== index));
+      thumbs.forEach((thumb, i) => thumb.setAttribute("aria-current", String(i === index)));
+    };
+
+    for (const thumb of thumbs) thumb.addEventListener("click", () => show(Number(thumb.dataset.thumb)));
+
+    for (const zoom of gallery.querySelectorAll<HTMLButtonElement>("[data-zoom]")) {
+      zoom.addEventListener("click", () => {
+        const img = lightbox?.querySelector("img");
+        if (!lightbox || !img) return;
+        img.src = zoom.dataset.zoom ?? "";
+        img.alt = zoom.getAttribute("aria-label") ?? "";
+        lightbox.showModal();
+      });
+    }
+  }
+
+  lightbox?.addEventListener("click", () => lightbox.close());
+
+  // Escape returns to the project list (unless it is closing the lightbox).
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || lightbox?.open) return;
+    const back = document.querySelector<HTMLAnchorElement>("[data-back]");
+    if (back) location.href = back.href;
+  });
+</script>

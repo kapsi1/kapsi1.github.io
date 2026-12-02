@@ -1,0 +1,88 @@
+---
+import Hero from "../components/Hero.astro";
+import { languages, localePath, type Lang } from "../i18n/ui";
+import "../styles/global.css";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Page path without the language prefix, e.g. "/" or "/projects/snack/". */
+  path: string;
+  ogImage?: string;
+  ogType?: "website" | "article";
+  compactHero?: boolean;
+}
+
+const { lang, title, description, path, ogImage = "/subtracker.png", ogType = "website", compactHero = false } =
+  Astro.props;
+
+const site = Astro.site ?? new URL("https://kapsi1.github.io");
+const absolute = (p: string) => new URL(p, site).href;
+const canonical = absolute(localePath(lang, path));
+const image = absolute(ogImage);
+const otherLang: Lang = lang === "en" ? "pl" : "en";
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <slot name="head" />
+    <!-- Google tag (gtag.js) -->
+    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-MR1FEYMHES"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        // biome-ignore lint/style/noArguments: Standard Google boilerplate
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-MR1FEYMHES");
+    </script>
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta
+      name="keywords"
+      content="Kamil Kapsiak, Software Engineer, Full-stack, TypeScript, Node.js, React, Portfolio, SubTracker, Snack, Browser Extensions"
+    />
+    <meta name="author" content="Kamil Kapsiak" />
+    <link rel="canonical" href={canonical} />
+    {languages.map((l) => <link rel="alternate" hreflang={l} href={absolute(localePath(l, path))} />)}
+    <link rel="alternate" hreflang="x-default" href={absolute(localePath("en", path))} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:locale" content={lang === "pl" ? "pl_PL" : "en_US"} />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content={canonical} />
+    <meta property="twitter:title" content={title} />
+    <meta property="twitter:description" content={description} />
+    <meta property="twitter:image" content={image} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <Hero lang={lang} alternateHref={localePath(otherLang, path)} compact={compactHero} />
+    <main class="right-column">
+      <div class="view">
+        <slot />
+      </div>
+    </main>
+  </body>
+</html>
