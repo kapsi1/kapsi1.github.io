@@ -6,12 +6,18 @@ import Layout from "../layouts/Layout.astro";
 
 <Layout lang="en" title={ui.en.meta_title} description={ui.en.meta_description} path="/">
   <script is:inline slot="head">
-    // Visitors who explicitly chose Polish before land on the Polish version.
-    try {
-      if (localStorage.getItem("language") === "pl") location.replace("/pl/");
-    } catch {
-      // Storage unavailable: stay on the English page.
-    }
+    // Polish visitors land on the Polish version: an explicit choice made with the language button wins,
+    // otherwise the first English or Polish entry in the browser's preferred languages decides.
+    (() => {
+      let language = null;
+      try {
+        language = localStorage.getItem("language");
+      } catch {
+        // Storage unavailable (private mode): fall back to the browser languages.
+      }
+      language ??= (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === "en" || l === "pl");
+      if (language === "pl") location.replace(`/pl/${location.search}${location.hash}`);
+    })();
   </script>
   <ProjectList lang="en" />
 </Layout>

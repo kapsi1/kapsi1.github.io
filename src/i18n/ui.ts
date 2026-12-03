@@ -2,15 +2,13 @@ export const languages = ["en", "pl"] as const;
 export type Lang = (typeof languages)[number];
 export const defaultLang: Lang = "en";
 
-/** Localized text. `placeholder` marks copy that still needs to be written (rendered highlighted). */
-export type LocalizedText = { en: string; pl: string; placeholder?: boolean };
+/** Text in both languages. */
+export type LocalizedText = { en: string; pl: string };
 export type Text = string | LocalizedText;
 
 export const L = (en: string, pl: string): LocalizedText => ({ en, pl });
-export const P = (en: string, pl: string = en): LocalizedText => ({ en, pl, placeholder: true });
 
 export const resolve = (value: Text, lang: Lang): string => (typeof value === "string" ? value : value[lang]);
-export const isPlaceholder = (value: Text): boolean => typeof value !== "string" && value.placeholder === true;
 
 /** Path with the language prefix; English is served without a prefix. `path` must start with "/". */
 export const localePath = (lang: Lang, path = "/"): string => (lang === defaultLang ? path : `/${lang}${path}`);
@@ -40,13 +38,23 @@ export const ui = {
     tech_stack: "Tech stack",
     project_info: "Project info",
     show: "Show",
+    image_prev: "Previous image",
+    image_next: "Next image",
+    image_close: "Close",
+    social_links: "Social links",
+    linkedin_profile: "LinkedIn profile",
+    github_profile: "GitHub profile",
+    email_me: "Email me",
+    not_found_title: "Page not found",
+    not_found_text: "This page doesn't exist or has moved.",
+    not_found_back: "← Back to projects",
     meta_role: "Role",
     meta_year: "Year",
     meta_status: "Status",
     switch_language: "Przełącz na polski",
-    meta_title: "Kamil Kapsiak - Software Engineer portfolio",
+    meta_title: "Kamil Kapsiak – Full-stack Software Engineer | Portfolio",
     meta_description:
-      "Full-stack Software Engineer specializing in TypeScript, Node.js, and React. Portfolio featuring projects like SubTracker (subscription manager) and Snack (chat app).",
+      "Portfolio of a full-stack engineer working in TypeScript, Node.js and React: the Trivimo health dashboard, SubTracker, Snack chat, extensions and games.",
   },
   pl: {
     subtitle: "Full-stack Software Engineer",
@@ -72,13 +80,23 @@ export const ui = {
     tech_stack: "Technologie",
     project_info: "Informacje",
     show: "Pokaż",
+    image_prev: "Poprzedni obraz",
+    image_next: "Następny obraz",
+    image_close: "Zamknij",
+    social_links: "Linki społecznościowe",
+    linkedin_profile: "Profil na LinkedInie",
+    github_profile: "Profil na GitHubie",
+    email_me: "Napisz do mnie",
+    not_found_title: "Nie znaleziono strony",
+    not_found_text: "Ta strona nie istnieje albo została przeniesiona.",
+    not_found_back: "← Wróć do projektów",
     meta_role: "Rola",
     meta_year: "Rok",
     meta_status: "Status",
     switch_language: "Switch to English",
-    meta_title: "Kamil Kapsiak - Portfolio | Full-stack Software Engineer",
+    meta_title: "Kamil Kapsiak – Full-stack Software Engineer | Portfolio",
     meta_description:
-      "Portfolio Kamila Kapsiaka, Full-stack Software Engineera specjalizującego się w TypeScript, Node.js i React. Zobacz moje projekty: SubTracker i Snack.",
+      "Portfolio full-stack developera (TypeScript, Node.js, React): panel zdrowia Trivimo, menedżer subskrypcji SubTracker, czat Snack, rozszerzenia i gry.",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 

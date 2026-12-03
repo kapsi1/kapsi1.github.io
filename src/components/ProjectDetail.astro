@@ -1,8 +1,6 @@
 ---
-import { projects, type Project } from "../data/projects";
-import { localePath, resolve, useT, type Lang } from "../i18n/ui";
-import MediaPlaceholder from "./MediaPlaceholder.astro";
-import Txt from "./Txt.astro";
+import { type Project, projects } from "../data/projects";
+import { type Lang, localePath, resolve, useT } from "../i18n/ui";
 
 interface Props {
   project: Project;
@@ -13,8 +11,8 @@ const { project, lang } = Astro.props;
 const t = useT(lang);
 
 const index = projects.indexOf(project);
-const prev = projects[(index - 1 + projects.length) % projects.length]!;
-const next = projects[(index + 1) % projects.length]!;
+const prev = projects[(index - 1 + projects.length) % projects.length] ?? project;
+const next = projects[(index + 1) % projects.length] ?? project;
 const projectHref = (p: Project) => localePath(lang, `/projects/${p.id}/`);
 const listHref = localePath(lang);
 
@@ -43,7 +41,7 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
   <div>
     <div class="kicker">{resolve(project.kicker, lang)}</div>
     <h1>{resolve(project.title, lang)}</h1>
-    <p class="tagline"><Txt value={project.tagline} lang={lang} /></p>
+    <p class="tagline">{resolve(project.tagline, lang)}</p>
   </div>
   <div class="d-actions">
     {
@@ -90,7 +88,6 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
               autoplay={i === 0}
             />
           )}
-          {media.type === "placeholder" && <MediaPlaceholder caption={media.caption} lang={lang} />}
         </figure>
       ))
     }
@@ -99,7 +96,7 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
     {
       project.media.map((media, i) => (
         <span data-caption-for={i} hidden={i !== 0}>
-          <Txt value={media.caption} lang={lang} />
+          {resolve(media.caption, lang)}
         </span>
       ))
     }
@@ -116,7 +113,6 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
           >
             {media.type === "img" && <img src={media.src} alt="" loading="lazy" />}
             {media.type === "video" && <img src={media.poster} alt="" loading="lazy" />}
-            {media.type === "placeholder" && <MediaPlaceholder lang={lang} />}
           </button>
         ))}
       </div>
@@ -128,7 +124,7 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
   <div>
     <section class="d-section prose">
       <h2>{t("about")}</h2>
-      {project.about.map((paragraph) => <p><Txt value={paragraph} lang={lang} /></p>)}
+      {project.about.map((paragraph) => <p>{resolve(paragraph, lang)}</p>)}
     </section>
     <section class="d-section">
       <h2>{t("features")}</h2>
@@ -137,10 +133,10 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
           project.features.map(([name, description]) => (
             <li>
               <strong class="f-name">
-                <Txt value={name} lang={lang} />
+                {resolve(name, lang)}
               </strong>
               <p class="f-desc">
-                <Txt value={description} lang={lang} />
+                {resolve(description, lang)}
               </p>
             </li>
           ))
@@ -158,7 +154,7 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
             <div class="tags">
               {items.map((item) => (
                 <span class="tag">
-                  <Txt value={item} lang={lang} />
+                  {resolve(item, lang)}
                 </span>
               ))}
             </div>
@@ -174,7 +170,7 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
             <>
               <dt>{metaLabel[key]}</dt>
               <dd>
-                <Txt value={value} lang={lang} />
+                {resolve(value, lang)}
               </dd>
             </>
           ))
@@ -184,41 +180,133 @@ const metaLabel = { role: t("meta_role"), year: t("meta_year"), status: t("meta_
   </aside>
 </div>
 
-<dialog class="lightbox" data-lightbox><img alt="" /></dialog>
+<dialog class="lightbox" data-lightbox>
+  <figure class="lb-figure">
+    <img alt="" data-lb-image />
+    <figcaption class="lb-caption"><span data-lb-caption></span> <span class="lb-count" data-lb-count></span></figcaption>
+  </figure>
+  <button class="lb-btn lb-close" type="button" data-lb-close aria-label={t("image_close")} title={`${t("image_close")} (Esc)`}>×</button>
+  <button class="lb-btn lb-prev" type="button" data-lb-step="-1" aria-label={t("image_prev")} title={`${t("image_prev")} (←)`}>‹</button>
+  <button class="lb-btn lb-next" type="button" data-lb-step="1" aria-label={t("image_next")} title={`${t("image_next")} (→)`}>›</button>
+</dialog>
 
 <script>
   const gallery = document.querySelector<HTMLElement>("[data-gallery]");
   const lightbox = document.querySelector<HTMLDialogElement>("[data-lightbox]");
 
-  if (gallery) {
-    const slides = gallery.querySelectorAll<HTMLElement>("[data-slide]");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Slide the element in from the side it is coming from (direction: 1 = next, -1 = previous).
+  const slideIn = (element: Element, direction: number) => {
+    if (reducedMotion.matches || !direction) return;
+    element.animate(
+      [
+        { opacity: 0, transform: `translateX(${direction * 48}px)` },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+    );
+  };
+
+  const lbImage = lightbox?.querySelector<HTMLImageElement>("[data-lb-image]");
+  const lbCaption = lightbox?.querySelector<HTMLElement>("[data-lb-caption]");
+  const lbCount = lightbox?.querySelector<HTMLElement>("[data-lb-count]");
+
+  if (gallery && lightbox && lbImage && lbCaption && lbCount) {
+    const slides = [...gallery.querySelectorAll<HTMLElement>("[data-slide]")];
     const captions = gallery.querySelectorAll<HTMLElement>("[data-caption-for]");
     const thumbs = gallery.querySelectorAll<HTMLButtonElement>("[data-thumb]");
+    const lbSteps = lightbox.querySelectorAll<HTMLButtonElement>("[data-lb-step]");
+    // Only image slides can be enlarged; videos are skipped in the lightbox.
+    const zoomable = slides.flatMap((slide, i) => (slide.querySelector("[data-zoom]") ? [i] : []));
+    let current = 0;
 
-    const show = (index: number) => {
+    const show = (index: number, direction = 0) => {
+      const count = slides.length;
+      index = ((index % count) + count) % count;
+      if (index === current && direction) return;
+      current = index;
       slides.forEach((slide, i) => {
         slide.hidden = i !== index;
         const video = slide.querySelector("video");
         if (video) i === index ? video.play().catch(() => {}) : video.pause();
       });
-      captions.forEach((caption, i) => (caption.hidden = i !== index));
-      thumbs.forEach((thumb, i) => thumb.setAttribute("aria-current", String(i === index)));
+      captions.forEach((caption, i) => {
+        caption.hidden = i !== index;
+      });
+      thumbs.forEach((thumb, i) => {
+        thumb.setAttribute("aria-current", String(i === index));
+      });
+      const slide = slides[index];
+      if (slide) slideIn(slide, direction);
     };
 
-    for (const thumb of thumbs) thumb.addEventListener("click", () => show(Number(thumb.dataset.thumb)));
+    const showInLightbox = (index: number, direction = 0) => {
+      const zoom = slides[index]?.querySelector<HTMLButtonElement>("[data-zoom]");
+      if (!zoom) return;
+      lbImage.src = zoom.dataset.zoom ?? "";
+      lbImage.alt = zoom.getAttribute("aria-label") ?? "";
+      lbCaption.textContent = lbImage.alt;
+      const position = zoomable.indexOf(index);
+      lbCount.textContent = zoomable.length > 1 ? `${position + 1} / ${zoomable.length}` : "";
+      for (const button of lbSteps) button.hidden = zoomable.length < 2;
+      show(index);
+      slideIn(lbImage, direction);
+    };
 
-    for (const zoom of gallery.querySelectorAll<HTMLButtonElement>("[data-zoom]")) {
-      zoom.addEventListener("click", () => {
-        const img = lightbox?.querySelector("img");
-        if (!lightbox || !img) return;
-        img.src = zoom.dataset.zoom ?? "";
-        img.alt = zoom.getAttribute("aria-label") ?? "";
+    const stepLightbox = (direction: number) => {
+      const position = zoomable.indexOf(current);
+      const next = zoomable[(position + direction + zoomable.length) % zoomable.length];
+      if (next !== undefined && next !== current) showInLightbox(next, direction);
+    };
+
+    for (const thumb of thumbs) {
+      thumb.addEventListener("click", () => {
+        const index = Number(thumb.dataset.thumb);
+        show(index, Math.sign(index - current));
+      });
+    }
+
+    for (const [i, slide] of slides.entries()) {
+      slide.querySelector("[data-zoom]")?.addEventListener("click", () => {
+        showInLightbox(i);
         lightbox.showModal();
       });
     }
-  }
 
-  lightbox?.addEventListener("click", () => lightbox.close());
+    for (const button of lbSteps) button.addEventListener("click", () => stepLightbox(Number(button.dataset.lbStep)));
+    lightbox.querySelector("[data-lb-close]")?.addEventListener("click", () => lightbox.close());
+    // Clicking the image or the dark area around it closes the lightbox; the buttons do not.
+    lightbox.addEventListener("click", (event) => {
+      if (!(event.target as Element).closest(".lb-btn")) lightbox.close();
+    });
+
+    // Swipe left/right on touch screens.
+    let touchX: number | undefined;
+    lightbox.addEventListener("touchstart", (event) => (touchX = event.touches[0]?.clientX), { passive: true });
+    lightbox.addEventListener("touchend", (event) => {
+      const dx = (event.changedTouches[0]?.clientX ?? 0) - (touchX ?? 0);
+      if (touchX !== undefined && Math.abs(dx) > 50) stepLightbox(dx < 0 ? 1 : -1);
+      touchX = undefined;
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      if (lightbox.open) {
+        event.preventDefault();
+        stepLightbox(direction);
+        return;
+      }
+      // Leave arrows alone while a video or form control has focus (seeking, text cursor).
+      if (event.target instanceof Element && event.target.closest("video, input, textarea, select")) return;
+      if (slides.length > 1) {
+        event.preventDefault();
+        show(current + direction, direction);
+      }
+    });
+  }
 
   // Escape returns to the project list (unless it is closing the lightbox).
   document.addEventListener("keydown", (event) => {

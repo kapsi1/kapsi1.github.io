@@ -1,0 +1,36 @@
+---
+import { languages, localePath, ui } from "../i18n/ui";
+import Layout from "../layouts/Layout.astro";
+
+// GitHub Pages serves this one page for every missing URL, so it carries both languages
+// and shows the one that matches the URL (/pl/...) or the visitor's language.
+---
+
+<Layout lang="en" title={`${ui.en.not_found_title} | Kamil Kapsiak`} description={ui.en.not_found_text} path="/404" noindex compactHero>
+  {
+    languages.map((lang) => (
+      <section class="not-found" lang={lang} data-not-found={lang} hidden={lang !== "en"}>
+        <h1>{ui[lang].not_found_title}</h1>
+        <p>{ui[lang].not_found_text}</p>
+        <a class="back" href={localePath(lang)}>
+          {ui[lang].not_found_back}
+        </a>
+      </section>
+    ))
+  }
+  <script is:inline>
+    (() => {
+      let language = location.pathname.startsWith("/pl/") ? "pl" : null;
+      try {
+        language ??= localStorage.getItem("language");
+      } catch {
+        // Storage unavailable: use the browser languages.
+      }
+      language ??= (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === "en" || l === "pl");
+      if (language !== "pl") return;
+      document.documentElement.lang = "pl";
+      document.title = `${document.querySelector("[data-not-found=pl] h1").textContent} | Kamil Kapsiak`;
+      for (const section of document.querySelectorAll("[data-not-found]")) section.hidden = section.dataset.notFound !== "pl";
+    })();
+  </script>
+</Layout>

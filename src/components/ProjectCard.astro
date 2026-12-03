@@ -1,8 +1,6 @@
 ---
-import { techNames, type Project } from "../data/projects";
-import { localePath, resolve, useT, type Lang } from "../i18n/ui";
-import MediaPlaceholder from "./MediaPlaceholder.astro";
-import Txt from "./Txt.astro";
+import { type Project, techNames } from "../data/projects";
+import { type Lang, localePath, resolve, useT } from "../i18n/ui";
 
 interface Props {
   project: Project;
@@ -23,12 +21,11 @@ const tech = techNames(project);
         <video src={thumb.src} poster={thumb.poster} muted loop playsinline preload="none" data-hover-play />
       )
     }
-    {thumb.type === "placeholder" && <MediaPlaceholder caption={thumb.caption} lang={lang} />}
     <span class="badge">{resolve(project.kicker, lang)}</span>
   </div>
   <div class="body">
     <h3>{resolve(project.title, lang)}</h3>
-    <p><Txt value={project.short} lang={lang} /></p>
+    <p>{resolve(project.short, lang)}</p>
     <div class="foot">
       <div class="tags">
         {tech.slice(0, 3).map((name) => <span class="tag">{resolve(name, lang)}</span>)}

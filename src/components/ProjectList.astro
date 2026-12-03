@@ -1,6 +1,6 @@
 ---
 import { categories, projects } from "../data/projects";
-import { useT, type Lang } from "../i18n/ui";
+import { type Lang, useT } from "../i18n/ui";
 import ProjectCard from "./ProjectCard.astro";
 
 interface Props {
@@ -17,6 +17,7 @@ const t = useT(lang);
     <a href="https://github.com/kapsi1" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </h2>
   <!-- Filters only make sense with JS; without it every group is simply shown. -->
+  <!-- biome-ignore lint/a11y/useSemanticElements: a toolbar of toggle buttons, not a form fieldset -->
   <div class="filters" role="group" aria-label={t("filter_label")} hidden data-filters>
     {
       (["all", ...categories] as const).map((key) => (

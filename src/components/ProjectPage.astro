@@ -1,6 +1,7 @@
 ---
-import { previewImage, type Project } from "../data/projects";
-import { resolve, type Lang } from "../i18n/ui";
+import { existsSync } from "node:fs";
+import { type Project, previewImage } from "../data/projects";
+import { type Lang, localePath, resolve, useT } from "../i18n/ui";
 import Layout from "../layouts/Layout.astro";
 import ProjectDetail from "./ProjectDetail.astro";
 
@@ -10,15 +11,63 @@ interface Props {
 }
 
 const { project, lang } = Astro.props;
+const t = useT(lang);
+
+const name = resolve(project.title, lang);
+const kicker = resolve(project.kicker, lang);
+// Keep titles near 60 characters: long project names go without the project type.
+const title = `${name}${name.length + kicker.length <= 40 ? ` – ${kicker}` : ""} | Kamil Kapsiak`;
+const description = resolve(project.seo ?? project.short, lang);
+const path = `/projects/${project.id}/`;
+
+const ogImage = previewImage(project);
+if (!existsSync(`${process.cwd()}/public${ogImage}`)) {
+  throw new Error(`Missing preview image public${ogImage}: add the project to scripts/og-images.mjs and run pnpm og-images`);
+}
+
+const site = Astro.site ?? new URL("https://kapsi1.github.io");
+const absolute = (p: string) => new URL(p, site).href;
+const url = absolute(localePath(lang, path));
+const { live, play, store, github } = project.links;
+// Pages about the same project elsewhere (demo, store, repository); links within this site are left out.
+const externalLinks = [live, play, store, github].filter((link): link is string => !!link && /^https?:/.test(link));
+
+const structuredData = [
+  {
+    "@type": project.category === "game" ? "VideoGame" : "SoftwareApplication",
+    "@id": `${url}#software`,
+    name,
+    description,
+    url,
+    image: absolute(ogImage),
+    applicationCategory: { app: "WebApplication", extension: "BrowserApplication", game: "GameApplication" }[
+      project.category
+    ],
+    operatingSystem: project.category === "extension" ? "Chrome" : "Web browser",
+    ...(project.meta.year && { dateCreated: resolve(project.meta.year, lang) }),
+    ...(store && { installUrl: store }),
+    sameAs: externalLinks,
+    author: { "@id": absolute("/#person") },
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: t("my_projects"), item: absolute(localePath(lang)) },
+      { "@type": "ListItem", position: 2, name, item: url },
+    ],
+  },
+];
 ---
 
 <Layout
   lang={lang}
-  title={`${resolve(project.title, lang)} - Kamil Kapsiak`}
-  description={resolve(project.short, lang)}
-  path={`/projects/${project.id}/`}
-  ogImage={previewImage(project)}
+  title={title}
+  description={description}
+  path={path}
+  ogImage={ogImage}
+  ogImageAlt={`${name} – ${kicker}`}
   ogType="article"
+  structuredData={structuredData}
   compactHero
 >
   <ProjectDetail project={project} lang={lang} />
