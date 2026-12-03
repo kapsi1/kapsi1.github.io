@@ -14,7 +14,7 @@ interface Props {
   compactHero?: boolean;
 }
 
-const { lang, title, description, path, ogImage = "/subtracker.png", ogType = "website", compactHero = false } =
+const { lang, title, description, path, ogImage = "/og-image.jpg", ogType = "website", compactHero = false } =
   Astro.props;
 
 const site = Astro.site ?? new URL("https://kapsi1.github.io");

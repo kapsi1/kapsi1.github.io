@@ -194,8 +194,11 @@ button {
 
 .lang-button {
   position: absolute;
-  bottom: 1.5rem;
-  left: 1.5rem;
+  top: 1.5rem;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin-inline: auto;
   z-index: 10;
   padding: 0.6rem 1rem;
   font-size: 0.9rem;
@@ -824,7 +827,7 @@ button {
     position: static;
     order: 1;
     padding: 0.45rem 0.7rem;
-    margin-left: 0.5rem;
+    margin: 0 0 0 0.5rem;
   }
 
   .right-column {
@@ -852,7 +855,7 @@ button {
   }
 
   .hero {
-    padding: 2rem 1.25rem 4.5rem;
+    padding: 4.5rem 1.25rem 2rem;
   }
 
   .grid {
